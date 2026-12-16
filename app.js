@@ -60,6 +60,53 @@ function el(tag, attrs = {}, ...filhos) {
 }
 const fmt = (n) => n.toFixed(1).replace(".", ",");
 const ORIGEM = { prof: "★ Professor", leet: "LeetCode", novo: "Extra" };
+const DICAS_MODULO = {
+  "Fundamentos": "Anote como cada variável muda durante o cálculo. Se usar um laço, confirme que a condição termina e que o valor acumulado começa correto.",
+  "Funções": "Separe os argumentos, o processamento e o valor retornado. Confira se a chamada de exemplo usa a mesma assinatura.",
+  "Strings": "Percorra os caracteres e decida exatamente quais devem ser mantidos, ignorados ou contados. Normalize apenas o que o enunciado pede.",
+  "Listas e tuplas": "Defina se o resultado deve preservar a ordem ou as repetições. Acompanhe os índices e teste listas curtas.",
+  "Dicionários e sets": "Escolha o que será chave e o que será acumulado. Verifique como tratar valores repetidos e se a ordem original importa.",
+  "Matrizes": "Confirme número de linhas e colunas antes de percorrer. Não suponha que a matriz é quadrada se o enunciado não disser isso.",
+  "Recursão": "Defina primeiro o caso base; depois, garanta que cada chamada trabalhe com um problema menor e combine o resultado.",
+  "Busca e ordenação": "Escolha uma condição que continue verdadeira a cada passo. Confira limites, empates e se é permitido alterar a lista original.",
+  "POO": "Liste os dados que cada objeto precisa guardar e o resultado esperado de cada método. Verifique também o estado do objeto após operações inválidas.",
+  "Métodos numéricos": "Identifique a fórmula, o intervalo e o número de passos. Confira divisões por zero e quando arredondar os resultados.",
+};
+const DICAS_TECNICA = {
+  for: "Identifique o intervalo ou coleção que deve ser percorrido e atualize o resultado uma vez por elemento.",
+  while: "Escreva a condição de parada e atualize em cada volta o estado que permite atingir essa condição.",
+  recursao: "Separe o caso base da chamada recursiva e confirme que o argumento fica menor a cada chamada.",
+  yield: "Pense em produzir um valor por vez; um gerador pode continuar de onde parou sem montar toda a sequência.",
+  try: "Isole a operação que pode falhar e decida qual exceção o enunciado pede para tratar.",
+  classe: "Separe o estado inicial do objeto dos comportamentos que devem ser implementados nos métodos.",
+};
+const EXPLICACOES_ERRO = {
+  SyntaxError: "Revise a linha indicada: confira parênteses, aspas, dois-pontos e a escrita da instrução.",
+  IndentationError: "Confira se o bloco está indentado de forma consistente. Use quatro espaços por nível.",
+  NameError: "O nome usado não está definido nesse ponto. Confira a grafia e se a variável ou função foi criada.",
+  UnboundLocalError: "A variável local foi lida antes de receber um valor em todos os caminhos da função.",
+  TypeError: "Confira os tipos dos valores usados juntos e os argumentos enviados à função.",
+  IndexError: "Confira se a lista tem elementos antes de acessar o índice e se o índice está dentro dos limites.",
+  KeyError: "Confira se a chave existe no dicionário antes de acessá-la.",
+  ValueError: "O valor recebido não pode ser convertido ou usado nessa operação. Confira o formato da entrada.",
+  ZeroDivisionError: "O divisor ficou igual a zero. Trate esse caso conforme o enunciado.",
+  RecursionError: "Confira o caso base e se cada chamada recursiva realmente reduz o problema.",
+  EOFError: "O programa pediu mais entradas do que o teste forneceu. Confira quantas vezes input() é chamado.",
+};
+function dicasDoExercicio(ex) {
+  const orientacao = ex.estilo === "Moodle"
+    ? "Comece identificando cada entrada, sua ordem e a saída pedida. Em seguida, organize o processamento em uma função e chame-a no programa."
+    : "Leia a chamada de teste para identificar o nome, os argumentos e o tipo de retorno que sua função ou classe precisa oferecer.";
+  const tecnica = (ex.exige || []).map((r) => DICAS_TECNICA[r]).find(Boolean);
+  return [
+    orientacao,
+    tecnica || DICAS_MODULO[ex.mod] || "Divida a tarefa em passos pequenos e resolva cada parte antes de juntar a solução.",
+    "Simule um caso permitido à mão e depois confira os limites citados no enunciado, como zero, repetição, empate ou estrutura vazia quando aplicável.",
+  ];
+}
+function explicarErro(tipo) {
+  return EXPLICACOES_ERRO[tipo] || "Compare a mensagem e o traceback com a operação feita na linha indicada.";
+}
 function cabecalhoGeral() {
   const dez = EX.filter((e) => dados.notas[e.id] === 10).length;
   document.getElementById("geral").textContent = `${dez}/${EX.length} com nota 10`;
@@ -69,6 +116,30 @@ function cabecalhoGeral() {
 let filtro = { busca: "", nivel: "", origem: "", pendentes: false };
 function inicio() {
   const lista = el("div");
+  const avaliados = EX.filter((e) => Number.isFinite(dados.notas[e.id]));
+  const iniciados = EX.filter((e) =>
+    e.id === dados.ultimoExercicio || Number.isFinite(dados.notas[e.id]) ||
+    (typeof dados.codigo[e.id] === "string" && dados.codigo[e.id].trim())).length;
+  const dominados = EX.filter((e) => dados.notas[e.id] === 10).length;
+  const media = avaliados.length
+    ? avaliados.reduce((s, e) => s + dados.notas[e.id], 0) / avaliados.length
+    : 0;
+  const ultimo = EX.find((e) => e.id === dados.ultimoExercicio);
+  const recomendado = ultimo && dados.notas[ultimo.id] !== 10
+    ? ultimo
+    : EX.find((e) => dados.notas[e.id] !== 10) || ultimo || EX[0];
+  const dashboard = el("section", { class: "progresso-dashboard", "aria-label": "Resumo do progresso" },
+    el("div", { class: "progresso-cabecalho" },
+      el("div", {}, el("h2", {}, "Seu progresso"), el("p", {}, `${dominados} de ${EX.length} exercícios com nota 10`)),
+      recomendado ? el("a", { class: "botao", href: `#/ex/${recomendado.id}` },
+        `${dados.notas[recomendado.id] === 10 ? "Revisar" : "Continuar"}: ${recomendado.titulo} →`) : null),
+    el("div", { class: "barra progresso-barra", role: "progressbar", "aria-label": "Exercícios com nota 10",
+      "aria-valuemin": "0", "aria-valuemax": String(EX.length), "aria-valuenow": String(dominados) },
+    el("i", { style: `width:${dominados / EX.length * 100}%` })),
+    el("div", { class: "resumo-cartoes" },
+      el("div", { class: "resumo-cartao" }, el("b", {}, String(iniciados)), el("span", {}, "explorados")),
+      el("div", { class: "resumo-cartao" }, el("b", {}, String(dominados)), el("span", {}, "com nota 10")),
+      el("div", { class: "resumo-cartao" }, el("b", {}, avaliados.length ? fmt(media) : "–"), el("span", {}, "média das notas avaliadas"))));
   const desenhar = () => {
     lista.replaceChildren();
     const vistos = EX.filter((e) =>
@@ -78,8 +149,11 @@ function inicio() {
     for (const mod of [...new Set(vistos.map((e) => e.mod))]) {
       const todos = EX.filter((e) => e.mod === mod);
       const media = todos.reduce((s, e) => s + (dados.notas[e.id] || 0), 0) / todos.length;
-      lista.append(el("h2", {}, `${mod} · média ${fmt(media)}`),
-        el("div", { class: "barra" }, el("i", { style: `width:${media * 10}%` })),
+      const concluidos = todos.filter((e) => dados.notas[e.id] === 10).length;
+      lista.append(el("h2", {}, `${mod} · ${concluidos}/${todos.length} com nota 10 · média ${fmt(media)}`),
+        el("div", { class: "barra", role: "progressbar", "aria-label": `${mod}: exercícios com nota 10`,
+          "aria-valuemin": "0", "aria-valuemax": String(todos.length), "aria-valuenow": String(concluidos) },
+        el("i", { style: `width:${concluidos / todos.length * 100}%` })),
         el("div", { class: "grade" }, ...vistos.filter((e) => e.mod === mod).map((e) =>
           el("a", { class: "item", href: "#/ex/" + e.id },
             el("b", {}, e.titulo),
@@ -95,11 +169,11 @@ function inicio() {
     s.value = filtro[campo];
     return s;
   };
-  const busca = el("input", { type: "search", placeholder: "Buscar…", oninput: () => { filtro.busca = busca.value; desenhar(); } });
+  const busca = el("input", { type: "search", placeholder: "Buscar…", "aria-label": "Buscar exercícios", oninput: () => { filtro.busca = busca.value; desenhar(); } });
   busca.value = filtro.busca;
   const pend = el("input", { type: "checkbox", onchange: () => { filtro.pendentes = pend.checked; desenhar(); } });
   pend.checked = filtro.pendentes;
-  tela.replaceChildren(el("div", { class: "filtros" }, busca,
+  tela.replaceChildren(dashboard, el("div", { class: "filtros" }, busca,
     escolha("nivel", [["", "Todos os níveis"], ["Fácil", "Fácil"], ["Médio", "Médio"], ["Difícil", "Difícil"]]),
     escolha("origem", [["", "Todas as origens"], ...Object.entries(ORIGEM)]),
     el("label", { class: "botao" }, pend, " Ainda sem 10")), lista);
@@ -108,7 +182,7 @@ function inicio() {
 
 // ---------- tela do exercício ----------
 function criarEditor(caixa, valor, aoMudar, aoTestar) {
-  const area = el("textarea", { rows: "18", spellcheck: "false" });
+  const area = el("textarea", { rows: "18", spellcheck: "false", "aria-label": "Editor de código Python" });
   area.value = valor;
   caixa.append(area);
   if (window.CodeMirror) {
@@ -136,6 +210,7 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
         "Cmd-Enter": aoTestar,
       },
     });
+    cm.getInputField().setAttribute("aria-label", "Editor de código Python");
     cm.on("change", () => aoMudar(cm.getValue()));
     setTimeout(() => cm.refresh());
     const linhasErro = new Set();
@@ -220,14 +295,15 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
 
 const bloco = (rotulo, texto) => [el("small", {}, rotulo), el("pre", {}, texto || "(vazio)")];
 
-function criarPainelTerminal(titulo, stdout, stderr) {
+function criarPainelTerminal(titulo, stdout, stderr, tipoErro) {
   const linha = (rotulo, texto, classe = "") => el("div", { class: "terminal-bloco" },
     el("small", {}, rotulo),
     el("pre", { class: "terminal-texto " + classe }, texto || "(vazio)"));
   return el("section", { class: "terminal", "aria-live": "polite" },
     el("div", { class: "terminal-cabecalho" }, el("b", {}, titulo), el("small", {}, "Python")),
     linha("stdout", stdout),
-    stderr ? linha("stderr", stderr, "terminal-erro") : null);
+    stderr ? linha("stderr", stderr, "terminal-erro") : null,
+    stderr && tipoErro ? el("p", { class: "terminal-explicacao" }, explicarErro(tipoErro)) : null);
 }
 
 function textoDiferenca(d) {
@@ -243,6 +319,7 @@ function textoDiferenca(d) {
 function exercicio(ex) {
   const i = EX.indexOf(ex);
   const moodle = ex.estilo === "Moodle";
+  const dicas = dicasDoExercicio(ex);
   const orientacoes = moodle ? [
     "Leia os dados com input(), na ordem e no formato descritos. Não use os valores dos exemplos como respostas fixas.",
     "Organize o processamento em pelo menos uma função escrita por você e chame essa função para produzir a resposta.",
@@ -256,6 +333,16 @@ function exercicio(ex) {
   const melhor = el("p", { class: "placar" });
   const mostrarMelhor = () => melhor.textContent = ex.id in dados.notas ? `Melhor nota: ${fmt(dados.notas[ex.id])}` : "Ainda sem nota";
   mostrarMelhor();
+  let dicasReveladas = 0;
+  const listaDicas = el("ol", { class: "dicas-lista", "aria-live": "polite" });
+  const botaoDica = el("button", { type: "button", class: "botao", onclick: () => {
+    listaDicas.append(el("li", {}, dicas[dicasReveladas]));
+    dicasReveladas++;
+    if (dicasReveladas === dicas.length) {
+      botaoDica.textContent = "Todas as dicas foram mostradas";
+      botaoDica.disabled = true;
+    } else botaoDica.textContent = `Mostrar dica ${dicasReveladas + 1} de ${dicas.length}`;
+  } }, `Mostrar dica 1 de ${dicas.length}`);
 
   const enunciado = el("section", { class: "cartao" },
     el("h1", {}, `${ex.titulo}`),
@@ -267,6 +354,10 @@ function exercicio(ex) {
       el("ul", {}, ...orientacoes.map((r) => el("li", {}, r)))),
     el("div", {}, el("b", {}, "Obrigatório"), el("p", {}, "Defina pelo menos uma função própria com def. Em exercícios de classe, os métodos contam como funções.")),
     ex.regras.length ? el("div", {}, el("b", {}, "Regras específicas"), el("ul", {}, ...ex.regras.map((r) => el("li", {}, r)))) : null,
+    el("section", { class: "dicas", "aria-label": "Dicas graduais" },
+      el("b", {}, "Precisa de uma pista?"),
+      el("p", {}, "As dicas aparecem uma por vez e não mostram a solução."),
+      botaoDica, listaDicas),
     el("b", {}, "Exemplos"),
     ...ex.testes.slice(0, VISIVEIS).flatMap((t) => [el("div", { class: "teste" },
       ...bloco(moodle ? "Entrada" : "Código do teste", moodle ? t.entrada : t.chamada),
@@ -282,11 +373,11 @@ function exercicio(ex) {
   minha.value = moodle ? ex.testes[0].entrada : ex.testes[0].chamada;
   const saida = el("div", { class: "terminal-saida" });
   const problemasLista = el("div", { class: "problemas-lista" });
-  const tabProblemas = el("button", { class: "aba ativa", role: "tab", "aria-selected": "true" }, "Problemas (0)");
-  const tabTerminal = el("button", { class: "aba", role: "tab", "aria-selected": "false" }, "Terminal");
-  const painelProblemas = el("section", { class: "painel-aba problemas-painel", role: "tabpanel" }, problemasLista);
+  const tabProblemas = el("button", { id: "tab-problemas", class: "aba ativa", role: "tab", "aria-controls": "painel-problemas", "aria-selected": "true" }, "Problemas (0)");
+  const tabTerminal = el("button", { id: "tab-terminal", class: "aba", role: "tab", "aria-controls": "painel-terminal", "aria-selected": "false" }, "Terminal");
+  const painelProblemas = el("section", { id: "painel-problemas", class: "painel-aba problemas-painel", role: "tabpanel", "aria-labelledby": "tab-problemas" }, problemasLista);
   const terminalAjuda = el("p", { class: "terminal-ajuda" }, "Clique em Run para executar o código.");
-  const painelTerminal = el("section", { class: "painel-aba terminal-painel", role: "tabpanel", hidden: true },
+  const painelTerminal = el("section", { id: "painel-terminal", class: "painel-aba terminal-painel", role: "tabpanel", "aria-labelledby": "tab-terminal", hidden: true },
     el("div", { class: "terminal-console" },
       el("div", { class: "terminal-cabecalho" }, el("b", {}, "Terminal"), el("small", {}, "Python")),
       terminalAjuda,
@@ -396,7 +487,7 @@ function exercicio(ex) {
       const encontrados = await analisarCodigo(codigo);
       renderizarProblemas(encontrados);
       const r = await chamar("rodar", { codigo, [moodle ? "entrada" : "chamada"]: minha.value });
-      saida.replaceChildren(criarPainelTerminal("Execução", r.saida, r.erro));
+      saida.replaceChildren(criarPainelTerminal("Execução", r.saida, r.erro, r.diagnostico_erro?.tipo));
       if (r.diagnostico_erro) mostrarDiagnostico(r.diagnostico_erro);
       else {
         diagnosticoEditor.className = `editor-diagnostico${encontrados.length ? " erro" : " ok"}`;
@@ -443,6 +534,7 @@ function exercicio(ex) {
           r.diagnostico ? el("p", { class: "diagnostico" }, textoDiferenca(r.diagnostico)) : null,
         ];
         if (!r.ok && r.erro) detalhes.push(...bloco("Traceback / erro", r.erro));
+        if (!r.ok && r.diagnostico_erro) detalhes.push(el("p", { class: "diagnostico-explicacao" }, explicarErro(r.diagnostico_erro.tipo)));
         saida.append(el("div", { class: "teste " + (r.ok ? "ok" : "erro") },
           el("b", {}, `${r.ok ? "✔" : "✘"} Caso ${k + 1}${k < VISIVEIS ? " · exemplo" : " · caso extra"}`),
           ...detalhes));
@@ -498,7 +590,48 @@ function exercicio(ex) {
       el("button", { onclick: () => { if (confirm("Apagar seu código deste exercício?")) editor.por(ex.modelo); } }, "Recomeçar")),
     el("small", {}, moodle ? "Sua entrada (usada pelo botão Executar)" : "Seu código de teste (usado pelo botão Executar)"),
     minha, abas, painelProblemas, painelTerminal);
-  tela.replaceChildren(el("div", { class: "exercicio" }, enunciado, direita));
+  const layout = el("div", { class: "exercicio" }, enunciado, null, direita);
+  const divisor = el("div", { class: "divisor-paineis", role: "separator", tabindex: "0", "aria-orientation": "vertical",
+    "aria-label": "Redimensionar enunciado e editor", "aria-valuemin": "32", "aria-valuemax": "68" });
+  layout.insertBefore(divisor, direita);
+  let larguraEnunciado = Math.min(68, Math.max(32, Number(dados.larguraEnunciado) || 42));
+  const aplicarLargura = (valor, persistir = false) => {
+    larguraEnunciado = Math.min(68, Math.max(32, valor));
+    layout.style.setProperty("--col-enunciado", `${larguraEnunciado}fr`);
+    layout.style.setProperty("--col-editor", `${100 - larguraEnunciado}fr`);
+    divisor.setAttribute("aria-valuenow", String(Math.round(larguraEnunciado)));
+    if (persistir) {
+      dados.larguraEnunciado = larguraEnunciado;
+      salvar();
+    }
+  };
+  const larguraPeloPonteiro = (x) => {
+    const retangulo = layout.getBoundingClientRect();
+    if (retangulo.width) aplicarLargura((x - retangulo.left) / retangulo.width * 100);
+  };
+  let redimensionando = false;
+  divisor.addEventListener("pointerdown", (ev) => {
+    if (window.matchMedia("(max-width: 850px)").matches) return;
+    ev.preventDefault();
+    redimensionando = true;
+    divisor.setPointerCapture(ev.pointerId);
+    larguraPeloPonteiro(ev.clientX);
+  });
+  divisor.addEventListener("pointermove", (ev) => {
+    if (redimensionando) larguraPeloPonteiro(ev.clientX);
+  });
+  divisor.addEventListener("pointerup", () => {
+    if (redimensionando) aplicarLargura(larguraEnunciado, true);
+    redimensionando = false;
+  });
+  divisor.addEventListener("pointercancel", () => { redimensionando = false; });
+  divisor.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    aplicarLargura(larguraEnunciado + (ev.key === "ArrowRight" ? 2 : -2), true);
+  });
+  aplicarLargura(larguraEnunciado);
+  tela.replaceChildren(layout);
   editor = criarEditor(caixa, dados.codigo[ex.id] ?? ex.modelo,
     (v) => { dados.codigo[ex.id] = v; salvar(); agendarValidacao(v); }, () => corrigir(false));
   agendarValidacao(editor.ler());
@@ -509,22 +642,14 @@ function exercicio(ex) {
 function navegar() {
   const id = location.hash.startsWith("#/ex/") ? decodeURIComponent(location.hash.slice(5)) : null;
   const ex = EX.find((e) => e.id === id);
+  if (ex && dados.ultimoExercicio !== ex.id) {
+    dados.ultimoExercicio = ex.id;
+    salvar();
+  }
   ex ? exercicio(ex) : inicio();
   cabecalhoGeral();
   scrollTo(0, 0);
 }
-document.getElementById("exportar").onclick = () => {
-  const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: "application/json" })), download: "progresso-python.json" });
-  a.click();
-};
-document.getElementById("importar").onchange = async (ev) => {
-  try {
-    const novo = JSON.parse(await ev.target.files[0].text());
-    if (!novo.notas || !novo.codigo) throw new Error();
-    dados = novo; salvar(); navegar();
-  } catch { alert("Esse arquivo não é um progresso válido."); }
-  ev.target.value = "";
-};
 addEventListener("hashchange", navegar);
 iniciarPython();
 navegar();

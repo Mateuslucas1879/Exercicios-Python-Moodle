@@ -21,7 +21,9 @@ O site é estático e está hospedado pelo GitHub Pages. O Python é executado n
   - `Ctrl+Enter` ou `Cmd+Enter`: executar todos os testes.
 - Aba **Problemas** com erros de sintaxe e nomes não definidos, sugestões de nomes semelhantes e navegação para a linha indicada.
 - Aba **Terminal** para executar o código com **Run** e consultar a saída, erros e resultados dos testes.
-- Exportação e importação do progresso em arquivo JSON.
+- Dicas graduais que ajudam a organizar a solução sem entregar o código, além de explicações para erros comuns do Python.
+- Painel de progresso com exercícios explorados, notas máximas, média, conclusão por assunto e recomendação para continuar.
+- Redimensionamento do enunciado e do editor com mouse ou teclado; em telas menores, os painéis ficam empilhados.
 
 ## Executar e testar
 
@@ -40,7 +42,6 @@ Os avisos de nomes não definidos são sugestões para ajudar a encontrar possí
 - A nota é calculada pela proporção de testes aprovados: `testes aprovados ÷ total de testes × 10`.
 - O descumprimento de uma regra específica ou a ausência de uma função limita a nota a 7.
 - O site guarda a melhor nota de cada exercício neste navegador. O progresso não é compartilhado automaticamente entre navegadores ou dispositivos.
-- Use **Exportar progresso** para criar um backup JSON e **Importar** para restaurá-lo.
 
 ## Executar localmente
 
@@ -51,6 +52,16 @@ python -m http.server 8000
 ```
 
 Depois, abra [http://localhost:8000](http://localhost:8000). Abrir `index.html` diretamente não funciona porque o projeto usa um Web Worker. É necessária uma conexão com a internet para carregar Pyodide, CodeMirror e seus complementos pelas CDNs.
+
+## Executar os testes automatizados
+
+Na raiz do repositório, execute:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Os testes verificam o corretor Python e a integridade dos 92 exercícios, incluindo a presença de casos de limite nas suítes mais curtas.
 
 ## Publicar no GitHub Pages
 

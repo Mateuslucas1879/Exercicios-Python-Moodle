@@ -1,30 +1,65 @@
-# Byte-compiled / otimizados / DLLs
+# Python: bytecode e arquivos compilados
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyd
 
-# Ambientes virtuais e dependências
+# Ambientes virtuais e arquivos locais de configuração
 venv/
 .venv/
 env/
 ENV/
 .env
 .env.*
+!.env.example
+!.env.*.example
+
+# Pacotes e builds Python
 *.egg-info/
+*.egg
+.eggs/
 dist/
 build/
-.eggs/
+
+# Ferramentas de teste, tipos e cobertura
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.pytype/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+coverage.xml
+nosetests.xml
+junit.xml
+
+# Dependências e artefatos de ferramentas web
+node_modules/
+.npm/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+playwright-report/
+test-results/
 
 # IDEs e editores
 .vscode/
 .idea/
+*.code-workspace
 *.swp
 *.swo
+
+# Sistema operacional e arquivos temporários
 .DS_Store
 Thumbs.db
-
-# Logs e saídas temporárias
+*~
+*.bak
 *.log
 *.tmp
