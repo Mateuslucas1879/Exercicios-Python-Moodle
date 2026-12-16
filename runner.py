@@ -181,6 +181,8 @@ def regras_quebradas(codigo, ex):
     testes = {
         "for": (lambda: any(isinstance(n, (ast.For, ast.comprehension)) for n in nos), "usar for"),
         "while": (lambda: any(isinstance(n, ast.While) for n in nos), "usar while"),
+        "divisao_inteira": (lambda: any(isinstance(n, ast.FloorDiv) for n in nos), "usar divisão inteira (//)"),
+        "resto": (lambda: any(isinstance(n, ast.Mod) for n in nos), "usar resto (%)"),
         "funcao": (lambda: any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in nos), "definir ao menos uma função com def (métodos de classe também contam)"),
         "recursao": (recursiva, "usar recursão"),
         "yield": (lambda: any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in nos), "usar um gerador (yield)"),

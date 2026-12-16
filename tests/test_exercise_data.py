@@ -24,7 +24,7 @@ class DadosExerciciosTests(unittest.TestCase):
         cls.por_id = {ex["id"]: ex for ex in cls.exercicios}
 
     def test_all_exercises_have_unique_ids_and_test_cases(self):
-        self.assertEqual(len(self.exercicios), 92)
+        self.assertEqual(len(self.exercicios), 97)
         self.assertEqual(len(self.por_id), len(self.exercicios))
         for ex in self.exercicios:
             with self.subTest(exercicio=ex["id"]):
@@ -34,6 +34,26 @@ class DadosExerciciosTests(unittest.TestCase):
                 for caso in ex["testes"]:
                     self.assertIsInstance(caso.get("saida"), str)
                     self.assertTrue(any(isinstance(caso.get(campo), str) for campo in ("entrada", "chamada")))
+
+    def test_matrix_expansion_exercise_defines_three_functions_and_error_cases(self):
+        exercicio = self.por_id["m.validar-adicionar"]
+        for nome in ("eh_matriz", "adicionar_linha", "adicionar_coluna"):
+            self.assertIn(f"def {nome}(", exercicio["modelo"])
+        self.assertTrue(any(caso["saida"] == "ValueError\n" for caso in exercicio["testes"]))
+
+    def test_requested_array_and_string_exercises_are_separate(self):
+        funcoes = {
+            "f.palindromo-numero": ("eh_palindromo",),
+            "f.fizz-buzz": ("fizz_buzz",),
+            "d.contem-duplicados": ("contem_duplicados",),
+            "l.inverter-caracteres": ("inverter_caracteres",),
+        }
+        for identificador, nomes in funcoes.items():
+            with self.subTest(exercicio=identificador):
+                exercicio = self.por_id[identificador]
+                for nome in nomes:
+                    self.assertIn(f"def {nome}(", exercicio["modelo"])
+                self.assertGreaterEqual(len(exercicio["testes"]), 5)
 
     def test_selected_suites_cover_edge_cases(self):
         triangulo = self.por_id["f.triangulo"]["testes"]

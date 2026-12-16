@@ -4238,5 +4238,301 @@ window.EXERCICIOS = [
   "proibe": [],
   "regras": [],
   "opcoes": {}
+ },
+ {
+  "id": "m.validar-adicionar",
+  "mod": "Matrizes",
+  "nivel": "Médio",
+  "origem": "novo",
+  "titulo": "Validar e expandir uma matriz",
+  "enunciado": "Implemente três funções: eh_matriz(matriz), adicionar_linha(matriz, linha) e adicionar_coluna(matriz, coluna). Uma matriz válida é uma lista não vazia de linhas não vazias, todas com o mesmo número de elementos; ela pode ser retangular e não precisa ser quadrada. eh_matriz deve retornar True ou False. As funções de adição devem retornar uma nova matriz sem alterar a original. A linha precisa ter o mesmo tamanho das linhas existentes; a coluna precisa ter um valor para cada linha. Se a matriz for inválida ou o tamanho não corresponder, levante ValueError.",
+  "estilo": "LeetCode",
+  "modelo": "def eh_matriz(matriz):\n    pass\n\n\ndef adicionar_linha(matriz, linha):\n    pass\n\n\ndef adicionar_coluna(matriz, coluna):\n    pass\n",
+  "testes": [
+   {
+    "chamada": "print(repr(eh_matriz([[1,2,3],[4,5,6]])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[1,2],[3,4]])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[1,2,3]])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[1],[2],[3]])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[1,2],[3]])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[1,2],3])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_matriz([[],[]])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "matriz = [[1,2],[3,4]]\nresultado = adicionar_linha(matriz, [5,6])\nprint(repr((resultado, matriz)))",
+    "saida": "([[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4]])\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_linha([[1,2],[3,4]], [5])\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_linha([[1,2],[3]], [5,6])\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_linha([[1,2],[3,4]], (5,6))\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   },
+   {
+    "chamada": "matriz = [[1,2],[3,4]]\nresultado = adicionar_coluna(matriz, [5,6])\nprint(repr((resultado, matriz)))",
+    "saida": "([[1, 2, 5], [3, 4, 6]], [[1, 2], [3, 4]])\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_coluna([[1,2],[3,4]], [5])\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_coluna([[1,2],[3]], [5,6])\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   },
+   {
+    "chamada": "try:\n    adicionar_coluna([[1,2],[3,4]], (5,6))\nexcept ValueError:\n    print('ValueError')",
+    "saida": "ValueError\n"
+   }
+  ],
+  "exige": [],
+  "proibe": [],
+  "regras": [
+   "Defina as três funções com os nomes e parâmetros indicados.",
+   "Retorne matrizes novas ao adicionar; não modifique a matriz recebida.",
+   "Levante ValueError para matrizes inválidas ou dimensões incompatíveis."
+  ],
+  "opcoes": {}
+ },
+ {
+  "id": "f.palindromo-numero",
+  "mod": "Fundamentos",
+  "nivel": "Fácil",
+  "origem": "leet",
+  "titulo": "Palíndromo numérico",
+  "enunciado": "Implemente eh_palindromo(numero), que retorna True se os dígitos do inteiro formam a mesma sequência nos dois sentidos. Números negativos não são palíndromos e zero é. Não converta o número para texto: percorra e reconstrua seus dígitos usando divisão inteira (//) e resto (%).",
+  "estilo": "LeetCode",
+  "modelo": "def eh_palindromo(numero):\n    pass\n",
+  "testes": [
+   {
+    "chamada": "print(repr(eh_palindromo(121)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(-121)))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(10)))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(0)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(7)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(1221)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(12321)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(1001)))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(100)))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(eh_palindromo(123456789)))",
+    "saida": "False\n"
+   }
+  ],
+  "exige": [
+   "while",
+   "divisao_inteira",
+   "resto"
+  ],
+  "proibe": [
+   "str",
+   "repr"
+  ],
+  "regras": [
+   "Use while, // e % para trabalhar com os dígitos.",
+   "Não converta o número em string."
+  ],
+  "opcoes": {}
+ },
+ {
+  "id": "f.fizz-buzz",
+  "mod": "Fundamentos",
+  "nivel": "Fácil",
+  "origem": "leet",
+  "titulo": "Fizz Buzz",
+  "enunciado": "Implemente fizz_buzz(n), que retorna uma lista de strings para os inteiros de 1 até n. Para múltiplos de 3, use 'Fizz'; de 5, 'Buzz'; de ambos, 'FizzBuzz'. Para os demais números, inclua sua representação em texto. Considere n ≥ 0; para n igual a 0, retorne uma lista vazia.",
+  "estilo": "LeetCode",
+  "modelo": "def fizz_buzz(n):\n    pass\n",
+  "testes": [
+   {
+    "chamada": "print(repr(fizz_buzz(0)))",
+    "saida": "[]\n"
+   },
+   {
+    "chamada": "print(repr(fizz_buzz(1)))",
+    "saida": "['1']\n"
+   },
+   {
+    "chamada": "print(repr(fizz_buzz(3)))",
+    "saida": "['1', '2', 'Fizz']\n"
+   },
+   {
+    "chamada": "print(repr(fizz_buzz(5)))",
+    "saida": "['1', '2', 'Fizz', '4', 'Buzz']\n"
+   },
+   {
+    "chamada": "print(repr(fizz_buzz(15)))",
+    "saida": "['1', '2', 'Fizz', '4', 'Buzz', 'Fizz', '7', '8', 'Fizz', 'Buzz', '11', 'Fizz', '13', '14', 'FizzBuzz']\n"
+   },
+   {
+    "chamada": "print(repr(fizz_buzz(16)))",
+    "saida": "['1', '2', 'Fizz', '4', 'Buzz', 'Fizz', '7', '8', 'Fizz', 'Buzz', '11', 'Fizz', '13', '14', 'FizzBuzz', '16']\n"
+   }
+  ],
+  "exige": [
+   "for"
+  ],
+  "proibe": [],
+  "regras": [
+   "Percorra os números de 1 até n usando for.",
+   "Retorne a lista; não imprima os resultados."
+  ],
+  "opcoes": {}
+ },
+ {
+  "id": "d.contem-duplicados",
+  "mod": "Dicionários e sets",
+  "nivel": "Fácil",
+  "origem": "leet",
+  "titulo": "Contém duplicatas",
+  "enunciado": "Implemente contem_duplicados(numeros), que retorna True se algum inteiro aparecer mais de uma vez e False se todos forem distintos. A lista pode estar vazia; não a altere.",
+  "estilo": "LeetCode",
+  "modelo": "def contem_duplicados(numeros):\n    pass\n",
+  "testes": [
+   {
+    "chamada": "print(repr(contem_duplicados([])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([1])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([1,2,3,4])))",
+    "saida": "False\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([1,2,1])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([5,5])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([0,-1,2,-1])))",
+    "saida": "True\n"
+   },
+   {
+    "chamada": "print(repr(contem_duplicados([1,2,3,4,5])))",
+    "saida": "False\n"
+   }
+  ],
+  "exige": [],
+  "proibe": [],
+  "regras": [
+   "Retorne apenas um booleano; não remova nem reorganize os elementos.",
+   "Você pode usar um conjunto ou outra estratégia para detectar repetições."
+  ],
+  "opcoes": {}
+ },
+ {
+  "id": "l.inverter-caracteres",
+  "mod": "Listas e tuplas",
+  "nivel": "Médio",
+  "origem": "leet",
+  "titulo": "Inverter lista de caracteres in-place",
+  "enunciado": "Implemente inverter_caracteres(caracteres), que recebe uma lista de strings de um caractere e inverte a própria lista. Use dois índices, um no início e outro no fim, aproximando-os até o centro e trocando os elementos. Modifique a lista recebida e retorne None; não crie uma lista invertida para devolver.",
+  "estilo": "LeetCode",
+  "modelo": "def inverter_caracteres(caracteres):\n    pass\n",
+  "testes": [
+   {
+    "chamada": "caracteres = []\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "([], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['a']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['a'], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['a','b']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['b', 'a'], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['h','e','l','l','o']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['o', 'l', 'l', 'e', 'h'], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['H','a','n','n','a','h']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['h', 'a', 'n', 'n', 'a', 'H'], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['a','a','a','a']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['a', 'a', 'a', 'a'], None)\n"
+   },
+   {
+    "chamada": "caracteres = ['a','b','a']\nresultado = inverter_caracteres(caracteres)\nprint(repr((caracteres, resultado)))",
+    "saida": "(['a', 'b', 'a'], None)\n"
+   }
+  ],
+  "exige": [
+   "while"
+  ],
+  "proibe": [
+   "[::-1]",
+   "reversed",
+   ".reverse"
+  ],
+  "regras": [
+   "Use dois índices e while para fazer as trocas na lista recebida.",
+   "Não use slicing, reversed() ou list.reverse().",
+   "A função deve modificar a lista original e retornar None."
+  ],
+  "opcoes": {}
  }
 ];

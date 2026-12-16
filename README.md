@@ -1,6 +1,6 @@
 # Treino de Python
 
-Plataforma interativa para praticar Python com exercícios, execução no navegador, testes automáticos e acompanhamento de progresso. O projeto contém 92 exercícios de diferentes níveis e assuntos.
+Plataforma interativa para praticar Python com exercícios, execução no navegador, testes automáticos e acompanhamento de progresso. O projeto contém 97 exercícios de diferentes níveis e assuntos.
 
 ## Acessar o site
 
@@ -61,7 +61,7 @@ Na raiz do repositório, execute:
 python -m unittest discover -s tests -v
 ```
 
-Os testes verificam o corretor Python e a integridade dos 92 exercícios, incluindo a presença de casos de limite nas suítes mais curtas.
+Os testes verificam o corretor Python e a integridade dos 97 exercícios, incluindo a presença de casos de limite nas suítes mais curtas.
 
 ## Publicar no GitHub Pages
 

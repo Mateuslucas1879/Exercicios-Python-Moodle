@@ -49,6 +49,25 @@ class AnaliseCodigoTests(unittest.TestCase):
 
         self.assertNotIn("Função obrigatória", [d["tipo"] for d in analisar(codigo)])
 
+    def test_integer_palindrome_requirements_are_enforced(self):
+        regras = {"exige": ["while", "divisao_inteira", "resto"]}
+        codigo = "def eh_palindromo(numero):\n    return numero == 0"
+
+        falhas = runner.regras_quebradas(codigo, regras)
+
+        self.assertEqual(falhas, ["usar while", "usar divisão inteira (//)", "usar resto (%)"])
+
+        codigo = (
+            "def eh_palindromo(numero):\n"
+            "    original = numero\n"
+            "    invertido = 0\n"
+            "    while numero > 0:\n"
+            "        invertido = invertido * 10 + numero % 10\n"
+            "        numero //= 10\n"
+            "    return original == invertido"
+        )
+        self.assertEqual(runner.regras_quebradas(codigo, regras), [])
+
 
 class CorrecaoTests(unittest.TestCase):
     def corrigir(self, codigo, entrada, esperado):
