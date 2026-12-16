@@ -113,9 +113,28 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
   caixa.append(area);
   if (window.CodeMirror) {
     const cm = CodeMirror.fromTextArea(area, {
-      mode: "python", lineNumbers: true, indentUnit: 4,
+      mode: "python",
+      lineNumbers: true,
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      smartIndent: true,
+      electricChars: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      styleActiveLine: true,
       gutters: ["CodeMirror-linenumbers", "erros"],
-      extraKeys: { Tab: (c) => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "), "Shift-Tab": "indentLess", "Ctrl-Enter": aoTestar, "Cmd-Enter": aoTestar },
+      extraKeys: {
+        Enter: "newlineAndIndent",
+        Tab: (c) => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "),
+        "Shift-Tab": "indentLess",
+        "Ctrl-/": "toggleComment",
+        "Cmd-/": "toggleComment",
+        "Ctrl-]": "indentMore",
+        "Ctrl-[": "indentLess",
+        "Ctrl-Enter": aoTestar,
+        "Cmd-Enter": aoTestar,
+      },
     });
     cm.on("change", () => aoMudar(cm.getValue()));
     setTimeout(() => cm.refresh());
@@ -158,8 +177,33 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
   }
   area.oninput = () => aoMudar(area.value);
   area.onkeydown = (ev) => {
-    if (ev.key === "Tab") { ev.preventDefault(); area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end"); aoMudar(area.value); }
-    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) aoTestar();
+    if (ev.key === "Tab") {
+      ev.preventDefault();
+      if (ev.shiftKey) {
+        const inicioLinha = area.value.lastIndexOf("\n", area.selectionStart - 1) + 1;
+        const espacos = area.value.slice(inicioLinha).match(/^ {1,4}/)?.[0] || "";
+        if (espacos) area.setRangeText("", inicioLinha, inicioLinha + espacos.length, "end");
+        aoMudar(area.value);
+        return;
+      }
+      area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end");
+      aoMudar(area.value);
+    }
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      aoTestar();
+      return;
+    }
+    if (ev.key === "Enter") {
+      const inicio = area.selectionStart;
+      const antes = area.value.slice(0, inicio);
+      const linha = antes.slice(antes.lastIndexOf("\n") + 1);
+      const indentacao = linha.match(/^[ \t]*/)[0].replace(/\t/g, "    ");
+      const extra = /:\s*(?:#.*)?$/.test(linha.trimEnd()) ? "    " : "";
+      ev.preventDefault();
+      area.setRangeText(`\n${indentacao}${extra}`, inicio, area.selectionEnd, "end");
+      aoMudar(area.value);
+    }
   };
   return {
     ler: () => area.value,
@@ -445,6 +489,9 @@ function exercicio(ex) {
 
   const b = (texto, acao, classe) => { const x = el("button", { onclick: acao, class: classe || "" }, texto); botoes.push(x); return x; };
   const direita = el("section", { class: "cartao" }, caixa,
+    el("div", { class: "editor-info" },
+      el("b", {}, "Python"),
+      el("small", {}, "Tab: 4 espaços · Shift+Tab: recuar · Enter: autoindentação · fecha parênteses/aspas · Ctrl+/: comentar")),
     diagnosticoEditor,
     el("div", { class: "acoes" },
       b("Run ▶", executarLivre), b(`Testar todos (${ex.testes.length}) · Ctrl+Enter`, () => corrigir(false)), b("Enviar e dar nota", () => corrigir(true), "primario"),

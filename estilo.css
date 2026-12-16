@@ -31,12 +31,19 @@ textarea{width:100%;resize:vertical}
 .CodeMirror-gutters{background:var(--codigo);border-color:var(--linha)}
 .CodeMirror-cursor{border-color:var(--texto)}
 .CodeMirror-gutter.erros{width:18px}
+.CodeMirror-activeline-background{background:rgba(47,95,208,.07)}
+.CodeMirror-matchingbracket{color:var(--verde)!important;font-weight:700;outline:1px solid currentColor}
+.CodeMirror-nonmatchingbracket{color:var(--vermelho)!important}
 .cm-erro-marcador{display:block;color:var(--vermelho);font-size:12px;line-height:1;text-align:center}
 .cm-linha-erro{background:color-mix(in srgb,var(--vermelho) 15%,transparent)}
+.editor-info{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0;color:var(--suave)}
+.editor-info b{color:var(--texto);font-size:13px}
+.editor-info small{font-size:12px}
 .editor-diagnostico{margin:8px 0;color:var(--suave);font:13px/1.5 ui-monospace,Consolas,monospace}
 .editor-diagnostico.erro{color:var(--vermelho);font-weight:600}
 .editor-diagnostico.ok{color:var(--verde)}
 @media (prefers-color-scheme:dark){.cm-s-default .cm-keyword{color:#ff7ab2}.cm-s-default .cm-def{color:#7aa2ff}.cm-s-default .cm-string{color:#9ece6a}.cm-s-default .cm-number{color:#ff9e64}.cm-s-default .cm-builtin,.cm-s-default .cm-variable-2{color:#7dcfff}.cm-s-default .cm-comment{color:#98a2b3}.cm-s-default .cm-operator{color:#e6e8ee}}
+@media (max-width:600px){.editor-info{align-items:flex-start;flex-direction:column;gap:2px}}
 .acoes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .teste{border-left:4px solid var(--linha);padding:4px 10px;margin:8px 0}
 .teste.ok{border-color:var(--verde)}.teste.erro{border-color:var(--vermelho)}
