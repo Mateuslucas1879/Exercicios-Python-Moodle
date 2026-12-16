@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Treino de Python</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <a href="#/" class="logo">Treino de Python</a>
+    <span id="status" class="status">Carregando Python…</span>
+    <span id="geral"></span>
+    <button id="exportar">Exportar progresso</button>
+    <label class="botao">Importar<input type="file" id="importar" accept=".json" hidden></label>
+  </header>
+  <main id="tela"></main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="exercicios.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

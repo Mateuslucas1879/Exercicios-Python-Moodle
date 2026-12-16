@@ -1,0 +1,30 @@
+# Byte-compiled / otimizados / DLLs
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais e dependências
+venv/
+.venv/
+env/
+ENV/
+.env
+.env.*
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs e saídas temporárias
+*.log
+*.tmp
