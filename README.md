@@ -1,33 +1,85 @@
 # Treino de Python
 
-Site de exercícios com correção automática e nota de 0 a 10. O Python roda no navegador (Pyodide).
+Plataforma interativa para praticar Python com exercícios, execução no navegador, testes automáticos e acompanhamento de progresso. O projeto contém 92 exercícios de diferentes níveis e assuntos.
+
+## Acessar o site
+
+[Abrir Treino de Python](https://mateuslucas1879.github.io/Exercicios-Python-Moodle/)
+
+O site é estático e está hospedado pelo GitHub Pages. O Python é executado no navegador com Pyodide; não é necessário instalar Python no servidor.
+
+## Recursos
+
+- Exercícios de fundamentos, strings, listas, dicionários, matrizes, recursão, algoritmos e programação orientada a objetos.
+- Instruções, exemplos de entrada e saída, regras específicas e modelos de código para os exercícios.
+- É obrigatório definir pelo menos uma função com `def` em cada solução. Métodos de classes também contam.
+- Editor Python com números de linha, indentação automática de quatro espaços, fechamento de parênteses e aspas, e destaque de pares.
+- Atalhos do editor:
+  - `Tab`: indentar com quatro espaços.
+  - `Shift+Tab`: recuar a indentação.
+  - `Ctrl+/` ou `Cmd+/`: comentar ou descomentar.
+  - `Ctrl+Enter` ou `Cmd+Enter`: executar todos os testes.
+- Aba **Problemas** com erros de sintaxe e nomes não definidos, sugestões de nomes semelhantes e navegação para a linha indicada.
+- Aba **Terminal** para executar o código com **Run** e consultar a saída, erros e resultados dos testes.
+- Exportação e importação do progresso em arquivo JSON.
+
+## Executar e testar
+
+1. Abra um exercício e leia o enunciado, as instruções e as regras.
+2. Escreva a solução no editor. O código e os problemas são salvos no navegador.
+3. Use **Run** para executar o código com a entrada ou chamada de exemplo.
+4. Use **Testar todos** ou `Ctrl+Enter` para conferir todos os casos do exercício, inclusive os casos extras.
+5. Se a solução estiver pronta, use **Enviar e dar nota** para calcular a nota.
+
+Quando um teste falha, os resultados mostram a entrada ou chamada, a saída esperada, a saída obtida e, quando aplicável, a primeira linha divergente ou o traceback. Erros de execução, como `IndexError` e `TypeError`, também indicam e destacam a linha do código.
+
+Os avisos de nomes não definidos são sugestões para ajudar a encontrar possíveis erros de digitação. Revise o contexto antes de alterar o código; o corretor não substitui uma revisão completa do programa.
+
+## Notas e progresso
+
+- A nota é calculada pela proporção de testes aprovados: `testes aprovados ÷ total de testes × 10`.
+- O descumprimento de uma regra específica ou a ausência de uma função limita a nota a 7.
+- O site guarda a melhor nota de cada exercício neste navegador. O progresso não é compartilhado automaticamente entre navegadores ou dispositivos.
+- Use **Exportar progresso** para criar um backup JSON e **Importar** para restaurá-lo.
+
+## Executar localmente
+
+Clone ou baixe o repositório, abra um terminal na pasta do projeto e inicie um servidor HTTP:
+
+```bash
+python -m http.server 8000
+```
+
+Depois, abra [http://localhost:8000](http://localhost:8000). Abrir `index.html` diretamente não funciona porque o projeto usa um Web Worker. É necessária uma conexão com a internet para carregar Pyodide, CodeMirror e seus complementos pelas CDNs.
 
 ## Publicar no GitHub Pages
-1. Crie um repositório público (ex.: `estudo-python`).
-2. Envie **o conteúdo desta pasta** para a raiz da branch principal (neste projeto, `master`).
-3. Em Settings → Pages: Source = "Deploy from a branch", selecione a branch principal / `(root)`.
-4. Aguarde alguns minutos e abra `https://SEU-USUARIO.github.io/estudo-python/`.
 
-## Testar exercícios
-- "Testar todos" executa todos os casos do exercício, inclusive os casos extras; `Ctrl+Enter` faz o mesmo.
-- Em cada falha, são mostrados a entrada, o esperado, o obtido e a linha divergente ou o traceback.
-- Erros de sintaxe são verificados enquanto você digita; exceções como `IndexError` e `TypeError` destacam a linha ao executar ou testar.
-- A aba Problemas lista nomes de código não definidos, sugere correções e permite clicar para ir à linha; a aba Terminal tem o botão Run e mostra a execução.
-- Todos os exercícios exigem ao menos uma função definida com `def`; métodos de classes também contam. As instruções detalhadas explicam entrada/saída para programas e retorno/assinatura para funções e classes.
-- O editor usa indentação inteligente com quatro espaços, fecha e destaca pares de parênteses/aspas e oferece `Ctrl+/` para comentar; `Tab` indenta e `Shift+Tab` recua.
-- As regras do enunciado também são verificadas durante o teste.
+O repositório usa a branch `master`:
 
-## Rodar no computador
-Abrir o `index.html` com dois cliques não funciona. Na pasta, rode:
+1. Envie os arquivos do projeto para a raiz da branch `master`.
+2. No GitHub, abra **Settings → Pages**.
+3. Em **Build and deployment**, selecione **Deploy from a branch**.
+4. Escolha `master` e a pasta `/(root)`, depois clique em **Save**.
+5. Aguarde a publicação. O site ficará disponível em:
+   `https://mateuslucas1879.github.io/Exercicios-Python-Moodle/`
 
-    python -m http.server 8000
+Após enviar novas alterações para `master`, o GitHub Pages publica a versão atualizada.
 
-e abra http://localhost:8000. É preciso internet (Python e editor vêm de CDN).
+## Adicionar ou editar exercícios
 
-## Nota
-- Nota = testes aprovados ÷ total × 10. Vale a melhor.
-- Regra do enunciado não cumprida limita a nota a 7.
-- O progresso fica no navegador. Use "Exportar progresso" para backup.
+Os exercícios ficam em [exercicios.js](./exercicios.js), no array `window.EXERCICIOS`. Cada item define, entre outros dados, o identificador, o título, o enunciado, o modelo de código, os testes e as regras.
 
-## Adicionar exercícios
-Acrescente um item em `exercicios.js` seguindo o formato dos existentes.
+Ao adicionar um exercício:
+
+- mantenha os exemplos de entrada e saída alinhados ao enunciado;
+- inclua casos comuns e casos de limite;
+- indique as técnicas obrigatórias ou proibidas nos campos de regras correspondentes;
+- confirme que a solução deve definir ao menos uma função;
+- teste o exercício na interface com **Testar todos** e **Enviar e dar nota**.
+
+## Tecnologias
+
+- HTML, CSS e JavaScript.
+- [CodeMirror 5](https://codemirror.net/5/) para edição de código.
+- [Pyodide](https://pyodide.org/) para executar Python no navegador, isolado em um Web Worker.
+- GitHub Pages para hospedagem.
