@@ -4,9 +4,16 @@ Site de exercícios com correção automática e nota de 0 a 10. O Python roda n
 
 ## Publicar no GitHub Pages
 1. Crie um repositório público (ex.: `estudo-python`).
-2. Envie **o conteúdo desta pasta** para a raiz da branch `main`.
-3. Em Settings → Pages: Source = "Deploy from a branch", Branch = `main` / `(root)`.
+2. Envie **o conteúdo desta pasta** para a raiz da branch principal (neste projeto, `master`).
+3. Em Settings → Pages: Source = "Deploy from a branch", selecione a branch principal / `(root)`.
 4. Aguarde alguns minutos e abra `https://SEU-USUARIO.github.io/estudo-python/`.
+
+## Testar exercícios
+- "Testar todos" executa todos os casos do exercício, inclusive os casos extras; `Ctrl+Enter` faz o mesmo.
+- Em cada falha, são mostrados a entrada, o esperado, o obtido e a linha divergente ou o traceback.
+- Erros de sintaxe são verificados enquanto você digita; exceções como `IndexError` e `TypeError` destacam a linha ao executar ou testar.
+- A aba Problemas lista nomes de código não definidos, sugere correções e permite clicar para ir à linha; a aba Terminal tem o botão Run e mostra a execução.
+- As regras do enunciado também são verificadas durante o teste.
 
 ## Rodar no computador
 Abrir o `index.html` com dois cliques não funciona. Na pasta, rode:

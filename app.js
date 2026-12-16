@@ -16,6 +16,7 @@ function salvar() {
 
 // ---------- Python ----------
 let worker, pronto, esperando = null, seq = 0, ocupado = false;
+let filaPython = Promise.resolve();
 function status(t) { document.getElementById("status").textContent = t; }
 function iniciarPython() {
   status("Carregando Python…");
@@ -30,7 +31,12 @@ function iniciarPython() {
   });
   pronto.catch(() => {});
 }
-async function chamar(funcao, pedido) {
+function chamar(funcao, pedido) {
+  const tarefa = filaPython.then(() => chamarAgora(funcao, pedido));
+  filaPython = tarefa.catch(() => {});
+  return tarefa;
+}
+async function chamarAgora(funcao, pedido) {
   await pronto;
   return new Promise((ok) => {
     const n = ++seq;
@@ -108,21 +114,87 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
   if (window.CodeMirror) {
     const cm = CodeMirror.fromTextArea(area, {
       mode: "python", lineNumbers: true, indentUnit: 4,
+      gutters: ["CodeMirror-linenumbers", "erros"],
       extraKeys: { Tab: (c) => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "), "Shift-Tab": "indentLess", "Ctrl-Enter": aoTestar, "Cmd-Enter": aoTestar },
     });
     cm.on("change", () => aoMudar(cm.getValue()));
     setTimeout(() => cm.refresh());
-    return { ler: () => cm.getValue(), por: (v) => cm.setValue(v) };
+    const linhasErro = new Set();
+    const limparErro = () => {
+      cm.clearGutter("erros");
+      for (const linha of linhasErro) cm.removeLineClass(linha, "background", "cm-linha-erro");
+      linhasErro.clear();
+    };
+    return {
+      ler: () => cm.getValue(),
+      por: (v) => cm.setValue(v),
+      limparErro,
+      marcarErros: (diagnosticos) => {
+        limparErro();
+        let primeiraLinha = null;
+        for (const diagnostico of diagnosticos) {
+          const linha = Number(diagnostico?.linha);
+          if (!Number.isInteger(linha) || linha < 1 || linha > cm.lineCount()) continue;
+          const indice = linha - 1;
+          if (linhasErro.has(indice)) continue;
+          linhasErro.add(indice);
+          if (primeiraLinha === null) primeiraLinha = indice;
+          cm.addLineClass(indice, "background", "cm-linha-erro");
+          const marcador = document.createElement("span");
+          marcador.className = "cm-erro-marcador";
+          marcador.textContent = "●";
+          marcador.title = `${diagnostico.tipo} na linha ${linha}`;
+          cm.setGutterMarker(indice, "erros", marcador);
+        }
+        if (primeiraLinha !== null) cm.scrollIntoView({ line: primeiraLinha, ch: 0 }, 80);
+      },
+      irParaLinha: (linha, coluna = 1) => {
+        if (!Number.isInteger(Number(linha)) || Number(linha) < 1 || Number(linha) > cm.lineCount()) return;
+        cm.focus();
+        cm.setCursor({ line: Number(linha) - 1, ch: Math.max(Number(coluna) - 1, 0) });
+        cm.scrollIntoView({ line: Number(linha) - 1, ch: 0 }, 80);
+      },
+    };
   }
   area.oninput = () => aoMudar(area.value);
   area.onkeydown = (ev) => {
     if (ev.key === "Tab") { ev.preventDefault(); area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end"); aoMudar(area.value); }
     if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) aoTestar();
   };
-  return { ler: () => area.value, por: (v) => { area.value = v; aoMudar(v); } };
+  return {
+    ler: () => area.value,
+    por: (v) => { area.value = v; aoMudar(v); },
+    limparErro: () => {},
+    marcarErros: () => {},
+    irParaLinha: (linha) => {
+      const inicio = area.value.split("\n").slice(0, Number(linha) - 1).join("\n").length + (Number(linha) > 1 ? 1 : 0);
+      area.focus();
+      area.setSelectionRange(inicio, inicio);
+    },
+  };
 }
 
 const bloco = (rotulo, texto) => [el("small", {}, rotulo), el("pre", {}, texto || "(vazio)")];
+
+function criarPainelTerminal(titulo, stdout, stderr) {
+  const linha = (rotulo, texto, classe = "") => el("div", { class: "terminal-bloco" },
+    el("small", {}, rotulo),
+    el("pre", { class: "terminal-texto " + classe }, texto || "(vazio)"));
+  return el("section", { class: "terminal", "aria-live": "polite" },
+    el("div", { class: "terminal-cabecalho" }, el("b", {}, titulo), el("small", {}, "Python")),
+    linha("stdout", stdout),
+    stderr ? linha("stderr", stderr, "terminal-erro") : null);
+}
+
+function textoDiferenca(d) {
+  if (!d) return "A saída obtida não corresponde à esperada.";
+  const esperado = d.esperado === null ? "<fim da saída>" : JSON.stringify(d.esperado);
+  const obtido = d.obtido === null ? "<fim da saída>" : JSON.stringify(d.obtido);
+  let texto = `Linha ${d.linha}: esperado ${esperado}, obtido ${obtido}.`;
+  if (d.total_esperado !== d.total_obtido)
+    texto += ` Total de linhas: esperado ${d.total_esperado}, obtido ${d.total_obtido}.`;
+  return texto;
+}
 
 function exercicio(ex) {
   const i = EX.indexOf(ex);
@@ -141,6 +213,7 @@ function exercicio(ex) {
     ...ex.testes.slice(0, VISIVEIS).flatMap((t) => [el("div", { class: "teste" },
       ...bloco(moodle ? "Entrada" : "Código do teste", moodle ? t.entrada : t.chamada),
       ...bloco("Saída esperada", t.saida.replace(/\n$/, "")))]),
+    el("small", { class: "testes-aviso" }, `Testar executa a suíte completa: ${ex.testes.length} casos, incluindo os casos extras.`),
     melhor,
     el("div", { class: "acoes" },
       i > 0 ? el("a", { class: "botao", href: "#/ex/" + EX[i - 1].id }, "← Anterior") : null,
@@ -149,69 +222,225 @@ function exercicio(ex) {
   const caixa = el("div", { id: "editor" });
   const minha = el("textarea", { rows: "3", spellcheck: "false" });
   minha.value = moodle ? ex.testes[0].entrada : ex.testes[0].chamada;
-  const saida = el("div");
+  const saida = el("div", { class: "terminal-saida" });
+  const problemasLista = el("div", { class: "problemas-lista" });
+  const tabProblemas = el("button", { class: "aba ativa", role: "tab", "aria-selected": "true" }, "Problemas (0)");
+  const tabTerminal = el("button", { class: "aba", role: "tab", "aria-selected": "false" }, "Terminal");
+  const painelProblemas = el("section", { class: "painel-aba problemas-painel", role: "tabpanel" }, problemasLista);
+  const terminalAjuda = el("p", { class: "terminal-ajuda" }, "Clique em Run para executar o código.");
+  const painelTerminal = el("section", { class: "painel-aba terminal-painel", role: "tabpanel", hidden: true },
+    el("div", { class: "terminal-console" },
+      el("div", { class: "terminal-cabecalho" }, el("b", {}, "Terminal"), el("small", {}, "Python")),
+      terminalAjuda,
+      saida));
+  const abas = el("div", { class: "abas", role: "tablist", "aria-label": "Saída do editor" }, tabProblemas, tabTerminal);
+  const diagnosticoEditor = el("p", { class: "editor-diagnostico", "aria-live": "polite" }, "Verificando sintaxe…");
   const botoes = [];
   const travar = (v) => { ocupado = v; botoes.forEach((b) => b.disabled = v); };
   let editor;
+  let problemasAtuais = [];
+  let validacaoTimer;
+  let validacaoSeq = 0;
+
+  function selecionarAba(aba) {
+    const problemasSelecionados = aba === "problemas";
+    tabProblemas.classList.toggle("ativa", problemasSelecionados);
+    tabProblemas.setAttribute("aria-selected", String(problemasSelecionados));
+    tabTerminal.classList.toggle("ativa", !problemasSelecionados);
+    tabTerminal.setAttribute("aria-selected", String(!problemasSelecionados));
+    painelProblemas.hidden = !problemasSelecionados;
+    painelTerminal.hidden = problemasSelecionados;
+  }
+  tabProblemas.onclick = () => selecionarAba("problemas");
+  tabTerminal.onclick = () => selecionarAba("terminal");
+
+  function renderizarProblemas(novosProblemas) {
+    const unicos = new Map();
+    for (const p of novosProblemas) {
+      const chave = `${p.tipo}|${p.linha}|${p.mensagem}`;
+      unicos.set(chave, p);
+    }
+    problemasAtuais = [...unicos.values()];
+    tabProblemas.textContent = `Problemas (${problemasAtuais.length})`;
+    editor?.marcarErros(problemasAtuais);
+    problemasLista.replaceChildren();
+    if (!problemasAtuais.length) {
+      problemasLista.append(el("p", { class: "sem-problemas" }, "Nenhum problema encontrado."));
+      return;
+    }
+    problemasLista.append(...problemasAtuais.map((p) => {
+      const local = p.linha ? `Linha ${p.linha}${p.coluna ? `, coluna ${p.coluna}` : ""}` : "Sem linha específica";
+      return el("button", {
+        class: "problema-item",
+        onclick: () => { if (p.linha) editor.irParaLinha(p.linha, p.coluna); },
+      },
+      el("span", { class: "problema-local" }, `${local} · ${p.tipo}`),
+      el("span", { class: "problema-mensagem" }, p.mensagem));
+    }));
+  }
+
+  function cancelarValidacao() {
+    clearTimeout(validacaoTimer);
+    validacaoSeq++;
+  }
+
+  function mostrarDiagnostico(diagnostico) {
+    renderizarProblemas([...problemasAtuais, diagnostico]);
+    const linha = diagnostico?.linha ? ` na linha ${diagnostico.linha}` : "";
+    diagnosticoEditor.className = "editor-diagnostico erro";
+    diagnosticoEditor.textContent = `${diagnostico?.tipo || "Erro"}${linha}: ${diagnostico?.mensagem || "verifique o código."}`;
+  }
+
+  async function analisarCodigo(codigo) {
+    const resposta = await chamar("analisar_codigo", { codigo });
+    if (resposta.erro) throw new Error(resposta.erro);
+    if (!Array.isArray(resposta.diagnosticos))
+      throw new Error("O analisador retornou um resultado inválido.");
+    return resposta.diagnosticos;
+  }
+
+  function agendarValidacao(codigo) {
+    cancelarValidacao();
+    const atual = validacaoSeq;
+    editor?.limparErro();
+    diagnosticoEditor.className = "editor-diagnostico";
+    diagnosticoEditor.textContent = "Verificando sintaxe…";
+    validacaoTimer = setTimeout(async () => {
+      try {
+        const encontrados = await analisarCodigo(codigo);
+        if (atual !== validacaoSeq) return;
+        renderizarProblemas(encontrados);
+        if (!encontrados.length) {
+          diagnosticoEditor.className = "editor-diagnostico ok";
+          diagnosticoEditor.textContent = "Nenhum erro de sintaxe ou nome não definido.";
+        } else {
+          selecionarAba("problemas");
+          diagnosticoEditor.className = "editor-diagnostico erro";
+          diagnosticoEditor.textContent = `${encontrados.length} problema(s) encontrado(s). Abra a aba Problemas para ver os detalhes.`;
+        }
+      } catch (e) {
+        if (atual !== validacaoSeq) return;
+        diagnosticoEditor.className = "editor-diagnostico erro";
+        diagnosticoEditor.textContent = `Não foi possível verificar a sintaxe: ${e.message}`;
+      }
+    }, 350);
+  }
 
   async function executarLivre() {
     if (ocupado) return;
+    selecionarAba("terminal");
+    terminalAjuda.remove();
+    cancelarValidacao();
+    editor.limparErro();
     travar(true); saida.replaceChildren(el("p", {}, "Executando…"));
     try {
-      const r = await chamar("rodar", { codigo: editor.ler(), [moodle ? "entrada" : "chamada"]: minha.value });
-      saida.replaceChildren(...bloco("Saída", r.saida), ...(r.erro ? bloco("Erro", r.erro) : []));
-    } catch { saida.replaceChildren(el("p", {}, "O Python não carregou. Recarregue a página.")); }
-    travar(false);
+      const codigo = editor.ler();
+      const encontrados = await analisarCodigo(codigo);
+      renderizarProblemas(encontrados);
+      const r = await chamar("rodar", { codigo, [moodle ? "entrada" : "chamada"]: minha.value });
+      saida.replaceChildren(criarPainelTerminal("Execução", r.saida, r.erro));
+      if (r.diagnostico_erro) mostrarDiagnostico(r.diagnostico_erro);
+      else {
+        diagnosticoEditor.className = `editor-diagnostico${encontrados.length ? " erro" : " ok"}`;
+        diagnosticoEditor.textContent = encontrados.length
+          ? `Execução concluída; ${encontrados.length} problema(s) listados na aba Problemas.`
+          : "Execução concluída sem erros.";
+      }
+    } catch (e) {
+      saida.replaceChildren(criarPainelTerminal("Falha ao iniciar Python", "", String(e)));
+      diagnosticoEditor.className = "editor-diagnostico erro";
+      diagnosticoEditor.textContent = `Não foi possível executar: ${e.message}`;
+    } finally {
+      travar(false);
+    }
   }
 
   async function corrigir(todos) {
     if (ocupado) return;
+    selecionarAba("terminal");
+    terminalAjuda.remove();
+    cancelarValidacao();
+    editor.limparErro();
     travar(true);
     const codigo = editor.ler();
-    const testes = todos ? ex.testes : ex.testes.slice(0, VISIVEIS);
-    const placar = el("p", { class: "placar" }, "Corrigindo…");
+    const testes = ex.testes;
+    const placar = el("p", { class: "placar" }, `Executando ${testes.length} testes…`);
     saida.replaceChildren(placar);
     try {
       let certos = 0, estouros = 0;
+      const errosCodigo = [];
+      const encontrados = await analisarCodigo(codigo);
+      renderizarProblemas(encontrados);
       for (let k = 0; k < testes.length; k++) {
         const t = testes[k];
-        // depois de dois estouros de tempo, não vale a pena esperar o resto
         const r = estouros >= 2 ? { ok: false, saida: "", erro: "Não executado (tempo limite nos anteriores)" }
           : await chamar("corrigir", { codigo, teste: t, opcoes: ex.opcoes });
         if (r.erro && r.erro.startsWith("Tempo limite")) estouros++;
         if (r.ok) certos++;
-        const visivel = k < VISIVEIS;
+        if (r.diagnostico_erro) errosCodigo.push(r.diagnostico_erro);
+        const detalhes = r.ok ? [] : [
+          ...bloco(moodle ? "Entrada" : "Código do teste", moodle ? t.entrada : t.chamada),
+          ...bloco("Saída esperada", t.saida),
+          ...bloco("Saída obtida", r.saida),
+          r.diagnostico ? el("p", { class: "diagnostico" }, textoDiferenca(r.diagnostico)) : null,
+        ];
+        if (!r.ok && r.erro) detalhes.push(...bloco("Traceback / erro", r.erro));
         saida.append(el("div", { class: "teste " + (r.ok ? "ok" : "erro") },
-          el("b", {}, `${r.ok ? "✔" : "✘"} Teste ${k + 1}${visivel ? "" : " (oculto)"}`),
-          ...(!r.ok && visivel ? [...bloco(moodle ? "Entrada" : "Código do teste", moodle ? t.entrada : t.chamada),
-            ...bloco("Esperado", t.saida), ...bloco("Obtido", r.saida)] : []),
-          ...(r.erro ? bloco("Erro", r.erro) : [])));
+          el("b", {}, `${r.ok ? "✔" : "✘"} Caso ${k + 1}${k < VISIVEIS ? " · exemplo" : " · caso extra"}`),
+          ...detalhes));
       }
+      const falhasRegras = await chamar("checar_regras", { codigo, ex });
+      if (!Array.isArray(falhasRegras)) throw new Error("O corretor retornou um resultado inválido ao verificar as regras.");
+      if (errosCodigo.length) {
+        renderizarProblemas([...problemasAtuais, ...errosCodigo]);
+        const primeiro = errosCodigo[0];
+        const linha = primeiro.linha ? ` na linha ${primeiro.linha}` : "";
+        diagnosticoEditor.className = "editor-diagnostico erro";
+        diagnosticoEditor.textContent = `${primeiro.tipo}${linha}: ${primeiro.mensagem}`;
+      } else {
+        diagnosticoEditor.className = `editor-diagnostico${certos === testes.length && !encontrados.length ? " ok" : ""}`;
+        diagnosticoEditor.textContent = encontrados.length
+          ? `Testes concluídos: ${certos}/${testes.length} passaram; veja os problemas listados.`
+          : `Testes concluídos: ${certos}/${testes.length} passaram.`;
+      }
+      if (falhasRegras.length) {
+        saida.append(el("div", { class: "teste erro" },
+          el("b", {}, "Regras do exercício não cumpridas"),
+          el("ul", {}, ...falhasRegras.map((f) => el("li", {}, f)))));
+      }
+
       if (todos) {
-        const falhas = await chamar("checar_regras", { codigo, ex });
         let nota = Math.round(certos / testes.length * 100) / 10;
-        if (Array.isArray(falhas) && falhas.length) {
+        if (falhasRegras.length) {
           nota = Math.min(nota, 7);
-          placar.after(el("p", {}, `Nota limitada a 7,0. Falta cumprir: ${falhas.join("; ")}.`));
-        } else if (!Array.isArray(falhas)) throw new Error("regras");
-        placar.textContent = `Nota ${fmt(nota)} · ${certos} de ${testes.length} testes`;
+          placar.textContent = `Nota ${fmt(nota)} · ${certos}/${testes.length} testes · limitada pelas regras`;
+        } else placar.textContent = `Nota ${fmt(nota)} · ${certos}/${testes.length} testes`;
         dados.notas[ex.id] = Math.max(nota, dados.notas[ex.id] || 0);
         salvar(); mostrarMelhor(); cabecalhoGeral();
-      } else placar.textContent = `${certos} de ${testes.length} exemplos passaram`;
-    } catch { placar.textContent = "Não foi possível corrigir. Verifique a internet e recarregue a página."; }
-    travar(false);
+      } else placar.textContent = `${certos}/${testes.length} testes passaram${falhasRegras.length ? ` · ${falhasRegras.length} regra(s) pendente(s)` : ""}`;
+    } catch (e) {
+      placar.textContent = "A correção foi interrompida.";
+      saida.append(criarPainelTerminal("Erro do corretor", "", String(e)));
+      selecionarAba("terminal");
+      diagnosticoEditor.className = "editor-diagnostico erro";
+      diagnosticoEditor.textContent = `Falha durante a correção: ${e.message}`;
+    } finally {
+      travar(false);
+    }
   }
 
   const b = (texto, acao, classe) => { const x = el("button", { onclick: acao, class: classe || "" }, texto); botoes.push(x); return x; };
   const direita = el("section", { class: "cartao" }, caixa,
+    diagnosticoEditor,
     el("div", { class: "acoes" },
-      b("Executar", executarLivre), b("Testar (Ctrl+Enter)", () => corrigir(false)), b("Enviar e dar nota", () => corrigir(true), "primario"),
+      b("Run ▶", executarLivre), b(`Testar todos (${ex.testes.length}) · Ctrl+Enter`, () => corrigir(false)), b("Enviar e dar nota", () => corrigir(true), "primario"),
       el("button", { onclick: () => { if (confirm("Apagar seu código deste exercício?")) editor.por(ex.modelo); } }, "Recomeçar")),
     el("small", {}, moodle ? "Sua entrada (usada pelo botão Executar)" : "Seu código de teste (usado pelo botão Executar)"),
-    minha, saida);
+    minha, abas, painelProblemas, painelTerminal);
   tela.replaceChildren(el("div", { class: "exercicio" }, enunciado, direita));
   editor = criarEditor(caixa, dados.codigo[ex.id] ?? ex.modelo,
-    (v) => { dados.codigo[ex.id] = v; salvar(); }, () => corrigir(false));
+    (v) => { dados.codigo[ex.id] = v; salvar(); agendarValidacao(v); }, () => corrigir(false));
+  agendarValidacao(editor.ler());
   if (ocupado) travar(true);
 }
 

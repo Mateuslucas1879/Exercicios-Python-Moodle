@@ -1,5 +1,5 @@
 """Corretor: roda o código do aluno em um teste e compara a saída. Usado dentro do Pyodide."""
-import ast, builtins, io, json, re, sys, traceback
+import ast, builtins, difflib, io, json, re, symtable, sys, traceback
 
 LIMITE_SAIDA = 20000
 
@@ -21,7 +21,7 @@ def executar(codigo, entrada="", chamada=""):
         except StopIteration:
             raise EOFError("o programa chamou input() mais vezes do que há linhas de entrada")
 
-    saida, erro = _Saida(), None
+    saida, erro, diagnostico = _Saida(), None, None
     antigo_out, antigo_in = sys.stdout, builtins.input
     sys.stdout, builtins.input = saida, _input
     ambiente = {"__name__": "__main__"}
@@ -29,17 +29,62 @@ def executar(codigo, entrada="", chamada=""):
         exec(compile(codigo, "<seu_codigo>", "exec"), ambiente)
         if chamada:
             exec(compile(chamada, "<teste>", "exec"), ambiente)
-    except SystemExit:
-        pass
     except BaseException as e:
-        quadros = [q for q in traceback.extract_tb(e.__traceback__) if q.filename == "<seu_codigo>"]
-        onde = f" (linha {quadros[-1].lineno})" if quadros else ""
-        if isinstance(e, SyntaxError):
-            onde = f" (linha {e.lineno})"
-        erro = f"{type(e).__name__}: {e}{onde}"
+        diagnostico = _diagnostico_erro(e, codigo)
+        erro = diagnostico["texto"]
     finally:
         sys.stdout, builtins.input = antigo_out, antigo_in
-    return saida.getvalue(), erro
+    return saida.getvalue(), erro, diagnostico
+
+
+def _diagnostico_erro(erro, codigo):
+    linhas_codigo = codigo.splitlines()
+    if isinstance(erro, SyntaxError):
+        numero = erro.lineno or 1
+        texto = (erro.text or (linhas_codigo[numero - 1] if numero <= len(linhas_codigo) else "")).rstrip("\n")
+        coluna = max((erro.offset or 1) - 1, 0)
+        mensagem = erro.msg
+        texto_erro = (
+            f'  File "<seu_codigo>", line {numero}\n'
+            f"    {texto}\n"
+            f"    {' ' * coluna}^\n"
+            f"{type(erro).__name__}: {mensagem}"
+        )
+        return {
+            "tipo": type(erro).__name__,
+            "mensagem": mensagem,
+            "linha": numero,
+            "coluna": coluna + 1,
+            "texto": texto_erro,
+        }
+
+    quadros = [
+        quadro for quadro in traceback.extract_tb(erro.__traceback__)
+        if quadro.filename == "<seu_codigo>"
+    ][-8:]
+    if not quadros:
+        return {
+            "tipo": type(erro).__name__,
+            "mensagem": str(erro),
+            "linha": None,
+            "coluna": None,
+            "texto": f"{type(erro).__name__}: {erro}",
+        }
+
+    quadro_erro = quadros[-1]
+    linhas = ["Traceback (most recent call last):"]
+    for quadro in quadros:
+        linhas.append(f'  File "<seu_codigo>", line {quadro.lineno}, in {quadro.name}')
+        if quadro.lineno <= len(linhas_codigo):
+            linhas.append(f"    {linhas_codigo[quadro.lineno - 1].strip()}")
+    linhas.append(f"{type(erro).__name__}: {erro}")
+    return {
+        "tipo": type(erro).__name__,
+        "mensagem": str(erro),
+        "linha": quadro_erro.lineno,
+        "coluna": None,
+        "texto": "\n".join(linhas),
+    }
 
 
 def _linhas(texto):
@@ -92,6 +137,22 @@ def comparar(esperado, obtido, op):
     return len(a) == len(b) and all(_linha_igual(x, y, op) for x, y in zip(a, b))
 
 
+def diagnosticar_saida(esperado, obtido, op):
+    a, b = _linhas(esperado), _linhas(obtido)
+    for indice in range(max(len(a), len(b))):
+        linha_esperada = a[indice] if indice < len(a) else None
+        linha_obtida = b[indice] if indice < len(b) else None
+        if linha_esperada is None or linha_obtida is None or not _linha_igual(linha_esperada, linha_obtida, op):
+            return {
+                "linha": indice + 1,
+                "esperado": linha_esperada,
+                "obtido": linha_obtida,
+                "total_esperado": len(a),
+                "total_obtido": len(b),
+            }
+    return None
+
+
 def regras_quebradas(codigo, ex):
     try:
         arvore = ast.parse(codigo)
@@ -142,16 +203,91 @@ def regras_quebradas(codigo, ex):
 def corrigir(pedido_json):
     p = json.loads(pedido_json)
     t = p["teste"]
-    saida, erro = executar(p["codigo"], t.get("entrada", ""), t.get("chamada", ""))
+    saida, erro, diagnostico_erro = executar(p["codigo"], t.get("entrada", ""), t.get("chamada", ""))
     ok = erro is None and comparar(t["saida"], saida, p.get("opcoes", {}))
-    return json.dumps({"ok": ok, "saida": saida[:2000], "erro": erro})
+    diagnostico = None if ok or erro else diagnosticar_saida(t["saida"], saida, p.get("opcoes", {}))
+    return json.dumps({
+        "ok": ok,
+        "saida": saida[:2000],
+        "erro": erro,
+        "diagnostico": diagnostico,
+        "diagnostico_erro": diagnostico_erro,
+    })
 
 
 def rodar(pedido_json):
     """Botão Executar: só mostra a saída, sem corrigir."""
     p = json.loads(pedido_json)
-    saida, erro = executar(p["codigo"], p.get("entrada", ""), p.get("chamada", ""))
-    return json.dumps({"saida": saida[:5000], "erro": erro})
+    saida, erro, diagnostico = executar(p["codigo"], p.get("entrada", ""), p.get("chamada", ""))
+    return json.dumps({"saida": saida[:5000], "erro": erro, "diagnostico_erro": diagnostico})
+
+
+def analisar_codigo(pedido_json):
+    codigo = json.loads(pedido_json)["codigo"]
+    try:
+        arvore = ast.parse(codigo, filename="<seu_codigo>")
+    except SyntaxError as e:
+        diagnostico = _diagnostico_erro(e, codigo)
+        return json.dumps({"diagnosticos": [diagnostico]})
+
+    tabela = symtable.symtable(codigo, "<seu_codigo>", "exec")
+    modulo = {
+        simbolo.get_name(): simbolo
+        for simbolo in tabela.get_symbols()
+    }
+    nomes_globais = {
+        nome for nome, simbolo in modulo.items()
+        if simbolo.is_assigned() or simbolo.is_imported()
+    }
+    builtins_conhecidos = set(builtins.__dict__)
+    candidatos_base = nomes_globais | builtins_conhecidos
+    importacao_curinga = any(
+        isinstance(no, ast.ImportFrom) and any(alias.name == "*" for alias in no.names)
+        for no in ast.walk(arvore)
+    )
+    diagnosticos = []
+    ocorrencias = {}
+    for no in ast.walk(arvore):
+        if isinstance(no, ast.Name) and isinstance(no.ctx, ast.Load):
+            ocorrencias.setdefault(no.id, []).append((no.lineno, no.col_offset + 1))
+    for posicoes in ocorrencias.values():
+        posicoes.sort()
+
+    def verificar_escopo(escopo, candidatos):
+        simbolos = escopo.get_symbols()
+        locais = {
+            simbolo.get_name() for simbolo in simbolos
+            if simbolo.is_assigned() or simbolo.is_imported() or simbolo.is_parameter()
+        }
+        opcoes = candidatos | locais
+        if not importacao_curinga:
+            for simbolo in simbolos:
+                nome = simbolo.get_name()
+                if (not simbolo.is_referenced() or not simbolo.is_global()
+                        or nome in nomes_globais or nome in builtins_conhecidos):
+                    continue
+                sugestao = difflib.get_close_matches(nome, opcoes, n=1, cutoff=0.72)
+                mensagem = f"O nome '{nome}' não foi definido."
+                if sugestao:
+                    mensagem += f" Você quis dizer '{sugestao[0]}'?"
+                linha_escopo = max(escopo.get_lineno(), 1)
+                posicao = next(
+                    (p for p in ocorrencias.get(nome, []) if p[0] >= linha_escopo),
+                    (linha_escopo, 1),
+                )
+                diagnosticos.append({
+                    "tipo": "Nome não definido",
+                    "mensagem": mensagem,
+                    "linha": posicao[0],
+                    "coluna": posicao[1],
+                    "nome": nome,
+                    "sugestao": sugestao[0] if sugestao else None,
+                })
+        for filho in escopo.get_children():
+            verificar_escopo(filho, opcoes)
+
+    verificar_escopo(tabela, candidatos_base)
+    return json.dumps({"diagnosticos": diagnosticos})
 
 
 def checar_regras(pedido_json):

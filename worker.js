@@ -20,6 +20,6 @@ onmessage = async ({ data }) => {
     funcao.destroy();
     postMessage({ tipo: "resposta", n: data.n, resultado: JSON.parse(resposta) });
   } catch (e) {
-    postMessage({ tipo: "resposta", n: data.n, resultado: { ok: false, saida: "", erro: String(e).slice(-600) } });
+    postMessage({ tipo: "resposta", n: data.n, resultado: { ok: false, saida: "", erro: String(e).slice(-2000) } });
   }
 };
