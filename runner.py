@@ -181,12 +181,14 @@ def regras_quebradas(codigo, ex):
     testes = {
         "for": (lambda: any(isinstance(n, (ast.For, ast.comprehension)) for n in nos), "usar for"),
         "while": (lambda: any(isinstance(n, ast.While) for n in nos), "usar while"),
+        "funcao": (lambda: any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in nos), "definir ao menos uma função com def (métodos de classe também contam)"),
         "recursao": (recursiva, "usar recursão"),
         "yield": (lambda: any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in nos), "usar um gerador (yield)"),
         "try": (lambda: any(isinstance(n, ast.Try) for n in nos), "usar try/except"),
         "classe": (lambda: any(isinstance(n, ast.ClassDef) for n in nos), "criar uma classe"),
     }
-    falhas = [testes[r][1] for r in ex.get("exige", []) if not testes[r][0]()]
+    exigencias = list(dict.fromkeys(["funcao", *ex.get("exige", [])]))
+    falhas = [testes[r][1] for r in exigencias if not testes[r][0]()]
     for p in ex.get("proibe", []):
         if p == "[::-1]":
             usado = any(isinstance(n, ast.Slice) and n.step is not None for n in nos)
@@ -223,7 +225,8 @@ def rodar(pedido_json):
 
 
 def analisar_codigo(pedido_json):
-    codigo = json.loads(pedido_json)["codigo"]
+    pedido = json.loads(pedido_json)
+    codigo = pedido["codigo"]
     try:
         arvore = ast.parse(codigo, filename="<seu_codigo>")
     except SyntaxError as e:
@@ -287,6 +290,15 @@ def analisar_codigo(pedido_json):
             verificar_escopo(filho, opcoes)
 
     verificar_escopo(tabela, candidatos_base)
+    if not any(isinstance(no, (ast.FunctionDef, ast.AsyncFunctionDef)) for no in ast.walk(arvore)):
+        diagnosticos.append({
+            "tipo": "Função obrigatória",
+            "mensagem": "Defina ao menos uma função com def (métodos de classe também contam).",
+            "linha": None,
+            "coluna": None,
+            "nome": None,
+            "sugestao": None,
+        })
     return json.dumps({"diagnosticos": diagnosticos})
 
 

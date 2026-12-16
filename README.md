@@ -13,6 +13,7 @@ Site de exercícios com correção automática e nota de 0 a 10. O Python roda n
 - Em cada falha, são mostrados a entrada, o esperado, o obtido e a linha divergente ou o traceback.
 - Erros de sintaxe são verificados enquanto você digita; exceções como `IndexError` e `TypeError` destacam a linha ao executar ou testar.
 - A aba Problemas lista nomes de código não definidos, sugere correções e permite clicar para ir à linha; a aba Terminal tem o botão Run e mostra a execução.
+- Todos os exercícios exigem ao menos uma função definida com `def`; métodos de classes também contam. As instruções detalhadas explicam entrada/saída para programas e retorno/assinatura para funções e classes.
 - As regras do enunciado também são verificadas durante o teste.
 
 ## Rodar no computador

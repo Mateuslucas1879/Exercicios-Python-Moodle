@@ -199,6 +199,16 @@ function textoDiferenca(d) {
 function exercicio(ex) {
   const i = EX.indexOf(ex);
   const moodle = ex.estilo === "Moodle";
+  const orientacoes = moodle ? [
+    "Leia os dados com input(), na ordem e no formato descritos. Não use os valores dos exemplos como respostas fixas.",
+    "Organize o processamento em pelo menos uma função escrita por você e chame essa função para produzir a resposta.",
+    "Imprima somente o resultado pedido, respeitando a ordem, os espaços e a precisão mostrados nos exemplos.",
+    "Use os exemplos para conferir a solução; Testar todos também verifica casos extras.",
+  ] : [
+    "Implemente a função ou classe pedida no enunciado e use os nomes e argumentos mostrados nas chamadas de teste.",
+    "Retorne o valor no tipo e formato esperados; não use print() no lugar do retorno.",
+    "Considere os limites indicados no enunciado e confira os exemplos e os casos extras em Testar todos.",
+  ];
   const melhor = el("p", { class: "placar" });
   const mostrarMelhor = () => melhor.textContent = ex.id in dados.notas ? `Melhor nota: ${fmt(dados.notas[ex.id])}` : "Ainda sem nota";
   mostrarMelhor();
@@ -208,7 +218,11 @@ function exercicio(ex) {
     el("span", { class: "etiqueta " + ex.nivel }, ex.nivel),
     el("span", { class: "etiqueta" }, `${ORIGEM[ex.origem]} · ${moodle ? "Programa" : "Função ou classe"} · ${ex.id}`),
     ...ex.enunciado.split("\n").map((p) => el("p", {}, p)),
-    ex.regras.length ? el("div", {}, el("b", {}, "Regras"), el("ul", {}, ...ex.regras.map((r) => el("li", {}, r)))) : null,
+    el("div", { class: "orientacoes" },
+      el("b", {}, "Como resolver"),
+      el("ul", {}, ...orientacoes.map((r) => el("li", {}, r)))),
+    el("div", {}, el("b", {}, "Obrigatório"), el("p", {}, "Defina pelo menos uma função própria com def. Em exercícios de classe, os métodos contam como funções.")),
+    ex.regras.length ? el("div", {}, el("b", {}, "Regras específicas"), el("ul", {}, ...ex.regras.map((r) => el("li", {}, r)))) : null,
     el("b", {}, "Exemplos"),
     ...ex.testes.slice(0, VISIVEIS).flatMap((t) => [el("div", { class: "teste" },
       ...bloco(moodle ? "Entrada" : "Código do teste", moodle ? t.entrada : t.chamada),
@@ -292,7 +306,7 @@ function exercicio(ex) {
   }
 
   async function analisarCodigo(codigo) {
-    const resposta = await chamar("analisar_codigo", { codigo });
+    const resposta = await chamar("analisar_codigo", { codigo, ex });
     if (resposta.erro) throw new Error(resposta.erro);
     if (!Array.isArray(resposta.diagnosticos))
       throw new Error("O analisador retornou um resultado inválido.");
