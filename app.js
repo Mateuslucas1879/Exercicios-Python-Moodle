@@ -5,8 +5,9 @@ const VISIVEIS = 3;
 const tela = document.getElementById("tela");
 
 let dados = ler();
+let linguagemAtual = "python";
 function ler() {
-  try { return Object.assign({ notas: {}, codigo: {} }, JSON.parse(localStorage.getItem(CHAVE))); }
+  try { return Object.assign({ notas: {}, codigo: {}, linguagem: {} }, JSON.parse(localStorage.getItem(CHAVE))); }
   catch { return { notas: {}, codigo: {} }; }
 }
 function salvar() {
@@ -19,12 +20,12 @@ let worker, pronto, esperando = null, seq = 0, ocupado = false;
 let filaPython = Promise.resolve();
 function status(t) { document.getElementById("status").textContent = t; }
 function iniciarPython() {
-  status("Carregando Python…");
+  status("Carregando Python e C++…");
   worker = new Worker("worker.js");
   pronto = new Promise((ok, falha) => {
     worker.onmessage = ({ data }) => {
-      if (data.tipo === "pronto") { status("Python pronto"); ok(); }
-      else if (data.tipo === "falha") { status("Falha ao carregar o Python. Verifique a internet e recarregue."); falha(new Error(data.erro)); }
+      if (data.tipo === "pronto") { status("Python e C++ prontos"); ok(); }
+      else if (data.tipo === "falha") { status("Falha ao carregar os runtimes. Verifique a internet e recarregue."); falha(new Error(data.erro)); }
       else if (esperando && data.n === esperando.n) { esperando.ok(data.resultado); esperando = null; }
     };
     worker.onerror = () => { status("Falha ao carregar o Python. Verifique a internet e recarregue."); falha(new Error("worker")); };
@@ -32,6 +33,7 @@ function iniciarPython() {
   pronto.catch(() => {});
 }
 function chamar(funcao, pedido) {
+  pedido = { ...pedido, linguagem: linguagemAtual };
   const tarefa = filaPython.then(() => chamarAgora(funcao, pedido));
   filaPython = tarefa.catch(() => {});
   return tarefa;
@@ -181,13 +183,13 @@ function inicio() {
 }
 
 // ---------- tela do exercício ----------
-function criarEditor(caixa, valor, aoMudar, aoTestar) {
-  const area = el("textarea", { rows: "18", spellcheck: "false", "aria-label": "Editor de código Python" });
+function criarEditor(caixa, valor, aoMudar, aoTestar, linguagem = "python") {
+  const area = el("textarea", { rows: "18", spellcheck: "false", "aria-label": `Editor de código ${linguagem === "cpp" ? "C++" : "Python"}` });
   area.value = valor;
   caixa.append(area);
   if (window.CodeMirror) {
     const cm = CodeMirror.fromTextArea(area, {
-      mode: "python",
+      mode: linguagem === "cpp" ? "text/x-c++src" : "python",
       lineNumbers: true,
       indentUnit: 4,
       tabSize: 4,
@@ -210,7 +212,7 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
         "Cmd-Enter": aoTestar,
       },
     });
-    cm.getInputField().setAttribute("aria-label", "Editor de código Python");
+    cm.getInputField().setAttribute("aria-label", `Editor de código ${linguagem === "cpp" ? "C++" : "Python"}`);
     cm.on("change", () => aoMudar(cm.getValue()));
     setTimeout(() => cm.refresh());
     const linhasErro = new Set();
@@ -222,6 +224,7 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
     return {
       ler: () => cm.getValue(),
       por: (v) => cm.setValue(v),
+      linguagem: (v) => cm.setOption("mode", v === "cpp" ? "text/x-c++src" : "python"),
       limparErro,
       marcarErros: (diagnosticos) => {
         limparErro();
@@ -283,6 +286,7 @@ function criarEditor(caixa, valor, aoMudar, aoTestar) {
   return {
     ler: () => area.value,
     por: (v) => { area.value = v; aoMudar(v); },
+    linguagem: () => {},
     limparErro: () => {},
     marcarErros: () => {},
     irParaLinha: (linha) => {
@@ -300,7 +304,7 @@ function criarPainelTerminal(titulo, stdout, stderr, tipoErro) {
     el("small", {}, rotulo),
     el("pre", { class: "terminal-texto " + classe }, texto || "(vazio)"));
   return el("section", { class: "terminal", "aria-live": "polite" },
-    el("div", { class: "terminal-cabecalho" }, el("b", {}, titulo), el("small", {}, "Python")),
+    el("div", { class: "terminal-cabecalho" }, el("b", {}, titulo), el("small", {}, linguagemAtual === "cpp" ? "C++" : "Python")),
     linha("stdout", stdout),
     stderr ? linha("stderr", stderr, "terminal-erro") : null,
     stderr && tipoErro ? el("p", { class: "terminal-explicacao" }, explicarErro(tipoErro)) : null);
@@ -319,6 +323,20 @@ function textoDiferenca(d) {
 function exercicio(ex) {
   const i = EX.indexOf(ex);
   const moodle = ex.estilo === "Moodle";
+  linguagemAtual = dados.linguagem?.[ex.id] || "python";
+  const codigoPorLing = (linguagem) => {
+    const codigo = dados.codigo[ex.id];
+    if (codigo && typeof codigo === "object") return codigo[linguagem];
+    return linguagem === "python" ? (typeof codigo === "string" ? codigo : ex.modelo) : null;
+  };
+  const modeloCpp = "#include <iostream>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}";
+  const salvarCodigoLing = (codigo) => {
+    const atual = dados.codigo[ex.id];
+    const porLing = atual && typeof atual === "object" ? atual : { python: typeof atual === "string" ? atual : ex.modelo };
+    porLing[linguagemAtual] = codigo;
+    dados.codigo[ex.id] = porLing;
+    salvar();
+  };
   const dicas = dicasDoExercicio(ex);
   const orientacoes = moodle ? [
     "Leia os dados com input(), na ordem e no formato descritos. Não use os valores dos exemplos como respostas fixas.",
@@ -379,7 +397,7 @@ function exercicio(ex) {
   const terminalAjuda = el("p", { class: "terminal-ajuda" }, "Clique em Run para executar o código.");
   const painelTerminal = el("section", { id: "painel-terminal", class: "painel-aba terminal-painel", role: "tabpanel", "aria-labelledby": "tab-terminal", hidden: true },
     el("div", { class: "terminal-console" },
-      el("div", { class: "terminal-cabecalho" }, el("b", {}, "Terminal"), el("small", {}, "Python")),
+      el("div", { class: "terminal-cabecalho" }, el("b", {}, "Terminal"), el("small", {}, linguagemAtual === "cpp" ? "C++" : "Python")),
       terminalAjuda,
       saida));
   const abas = el("div", { class: "abas", role: "tablist", "aria-label": "Saída do editor" }, tabProblemas, tabTerminal);
@@ -496,7 +514,7 @@ function exercicio(ex) {
           : "Execução concluída sem erros.";
       }
     } catch (e) {
-      saida.replaceChildren(criarPainelTerminal("Falha ao iniciar Python", "", String(e)));
+      saida.replaceChildren(criarPainelTerminal(`Falha ao iniciar ${linguagemAtual === "cpp" ? "C++" : "Python"}`, "", String(e)));
       diagnosticoEditor.className = "editor-diagnostico erro";
       diagnosticoEditor.textContent = `Não foi possível executar: ${e.message}`;
     } finally {
@@ -580,14 +598,32 @@ function exercicio(ex) {
   }
 
   const b = (texto, acao, classe) => { const x = el("button", { onclick: acao, class: classe || "" }, texto); botoes.push(x); return x; };
-  const direita = el("section", { class: "cartao" }, caixa,
-    el("div", { class: "editor-info" },
-      el("b", {}, "Python"),
+  const seletorLinguagem = el("select", {
+    "aria-label": "Linguagem de programação",
+    onchange: () => {
+      linguagemAtual = seletorLinguagem.value;
+      dados.linguagem[ex.id] = linguagemAtual;
+      salvar();
+      editor.linguagem(linguagemAtual);
+      editor.por(codigoPorLing(linguagemAtual) ?? (linguagemAtual === "cpp" ? modeloCpp : ex.modelo));
+      agendarValidacao(editor.ler());
+    },
+  },
+    el("option", { value: "python" }, "Python"),
+    el("option", { value: "cpp" }, "C++"));
+  seletorLinguagem.value = linguagemAtual;
+  const direita = el("section", { class: "cartao" },
+    el("div", { class: "editor-info editor-info-superior" },
+      el("b", {}, seletorLinguagem),
       el("small", {}, "Tab: 4 espaços · Shift+Tab: recuar · Enter: autoindentação · fecha parênteses/aspas · Ctrl+/: comentar")),
+    caixa,
     diagnosticoEditor,
     el("div", { class: "acoes" },
       b("Run ▶", executarLivre), b(`Testar todos (${ex.testes.length}) · Ctrl+Enter`, () => corrigir(false)), b("Enviar e dar nota", () => corrigir(true), "primario"),
-      el("button", { onclick: () => { if (confirm("Apagar seu código deste exercício?")) editor.por(ex.modelo); } }, "Recomeçar")),
+      el("button", { onclick: () => {
+        if (confirm("Apagar seu código deste exercício?"))
+          editor.por(linguagemAtual === "cpp" ? modeloCpp : ex.modelo);
+      } }, "Recomeçar")),
     el("small", {}, moodle ? "Sua entrada (usada pelo botão Executar)" : "Seu código de teste (usado pelo botão Executar)"),
     minha, abas, painelProblemas, painelTerminal);
   const layout = el("div", { class: "exercicio" }, enunciado, null, direita);
@@ -632,8 +668,8 @@ function exercicio(ex) {
   });
   aplicarLargura(larguraEnunciado);
   tela.replaceChildren(layout);
-  editor = criarEditor(caixa, dados.codigo[ex.id] ?? ex.modelo,
-    (v) => { dados.codigo[ex.id] = v; salvar(); agendarValidacao(v); }, () => corrigir(false));
+  editor = criarEditor(caixa, codigoPorLing(linguagemAtual) ?? (linguagemAtual === "cpp" ? modeloCpp : ex.modelo),
+    (v) => { salvarCodigoLing(v); agendarValidacao(v); }, () => corrigir(false), linguagemAtual);
   agendarValidacao(editor.ler());
   if (ocupado) travar(true);
 }

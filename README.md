@@ -1,6 +1,6 @@
-# Treino de Python
+# Treino de Programação
 
-Plataforma interativa para praticar Python com exercícios, execução no navegador, testes automáticos e acompanhamento de progresso. O projeto contém 97 exercícios de diferentes níveis e assuntos.
+Plataforma interativa para praticar Python e C++ com exercícios, execução no navegador, testes automáticos e acompanhamento de progresso. O projeto contém 97 exercícios de diferentes níveis e assuntos.
 
 ## Acessar o site
 
@@ -14,6 +14,7 @@ O site é estático e está hospedado pelo GitHub Pages. O Python é executado n
 - Instruções, exemplos de entrada e saída, regras específicas e modelos de código para os exercícios.
 - É obrigatório definir pelo menos uma função com `def` em cada solução. Métodos de classes também contam.
 - Editor Python com números de linha, indentação automática de quatro espaços, fechamento de parênteses e aspas, e destaque de pares.
+- Seletor de linguagem com suporte a Python e C++.
 - Atalhos do editor:
   - `Tab`: indentar com quatro espaços.
   - `Shift+Tab`: recuar a indentação.
